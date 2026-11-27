@@ -1,0 +1,848 @@
+/* ==========================================================
+   VAPOUR — DARK CYBERPUNK HUD + LIVE WORLD MAP STYLESHEET
+   ========================================================== */
+
+:root {
+  --bg-deep: #050811;
+  --bg-navy: #0a1124;
+  --glass-bg: rgba(8, 14, 29, 0.56);
+  --glass-card: rgba(11, 20, 40, 0.66);
+  --glass-border: rgba(34, 211, 238, 0.25);
+
+  --cyan: #00f0ff;
+  --cyan-soft: #22d3ee;
+  --violet: #a855f7;
+  --emerald: #10b981;
+  --amber: #f59e0b;
+  --coral: #ff4d4d;
+
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+
+  --font-display: "Orbitron", sans-serif;
+  --font-ui: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ==========================================================
+   FULLSCREEN DARK WORLD MAP & VIGNETTE
+   ========================================================== */
+
+#world-map {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #050811;
+}
+
+.leaflet-container {
+  background: #050811 !important;
+  font-family: var(--font-mono) !important;
+}
+
+.cyber-map-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(96%) saturate(135%);
+}
+
+/* Subtle cyan-tinted edge vignette so HUD text stays razor-sharp */
+.map-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(5, 8, 17, 0.12) 0%, rgba(5, 8, 17, 0.72) 100%),
+    radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.08), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.09), transparent 45%);
+}
+
+/* Pulsing Cyan Target Beacon on Map */
+.map-beacon {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+
+.map-beacon-core {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 14px var(--cyan), 0 0 28px var(--cyan);
+  z-index: 2;
+}
+
+.map-beacon-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  animation: beaconPulse 2s ease-out infinite;
+}
+
+/* Custom Cyberpunk Map Tooltip */
+.hud-map-label {
+  background: rgba(8, 14, 29, 0.88) !important;
+  border: 1px solid rgba(0, 240, 255, 0.55) !important;
+  border-radius: 6px !important;
+  color: var(--cyan) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  padding: 4px 10px !important;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.3) !important;
+}
+
+.hud-map-label::before {
+  border-top-color: rgba(0, 240, 255, 0.55) !important;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================
+   LAYOUT SHELL (LETS OPEN AREAS PASS DRAG/ZOOM TO MAP)
+   ========================================================== */
+
+.app-shell {
+  position: relative;
+  z-index: 2;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.navbar,
+.search-bar-section,
+.panel {
+  pointer-events: auto;
+}
+
+/* ==========================================================
+   1. TOP TELEMETRY NAVBAR
+   ========================================================== */
+
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: rgba(8, 14, 29, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--cyan);
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(11, 19, 38, 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.pill strong {
+  color: var(--cyan-soft);
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  animation: pulse 2s infinite;
+}
+
+.pill-online {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #d1fae5;
+}
+
+.pill-online .status-dot {
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald);
+}
+
+/* ==========================================================
+   2. COMMAND SEARCH BAR
+   ========================================================== */
+
+.search-bar-section {
+  display: flex;
+  justify-content: center;
+}
+
+.search-form {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  gap: 12px;
+}
+
+.search-input {
+  flex: 1;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: rgba(8, 14, 29, 0.74);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(34, 211, 238, 0.38);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-input::placeholder {
+  color: rgba(148, 163, 184, 0.7);
+}
+
+.search-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+}
+
+.hud-btn {
+  position: relative;
+  padding: 0 28px;
+  border: 1px solid rgba(0, 240, 255, 0.48);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(168, 85, 247, 0.2));
+  backdrop-filter: blur(14px);
+  color: var(--cyan);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.hud-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.32), rgba(168, 85, 247, 0.28));
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.hud-btn:active {
+  transform: translateY(0);
+}
+
+/* ==========================================================
+   3. TWO-COLUMN DASHBOARD GRID & GLASS PANELS
+   ========================================================== */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(270px, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.panel {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 18px;
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52),
+              inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  padding: 28px;
+}
+
+.main-telemetry {
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.2),
+              0 20px 50px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 430px;
+}
+
+/* ==========================================================
+   PANEL STATES (PLACEHOLDER & LOADING)
+   ========================================================== */
+
+.panel-state {
+  text-align: center;
+  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.panel-state h2 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.16em;
+  color: var(--cyan-soft);
+}
+
+.panel-state p {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  max-width: 400px;
+}
+
+.radar-mini,
+.radar-loader {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 240, 255, 0.25);
+  position: relative;
+}
+
+.radar-mini::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 240, 255, 0.55);
+  animation: spin 10s linear infinite;
+}
+
+.radar-loader {
+  border-top-color: var(--cyan);
+  border-right-color: var(--violet);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+  animation: spin 0.9s linear infinite;
+}
+
+/* ==========================================================
+   MAIN WEATHER HERO SECTION
+   ========================================================== */
+
+.weather-content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  animation: fadeIn 0.35s ease;
+}
+
+.hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.location-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.city-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.condition-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 240, 255, 0.14);
+  border: 1px solid rgba(0, 240, 255, 0.38);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.temp-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.temp-value {
+  font-family: var(--font-display);
+  font-size: clamp(3.2rem, 6vw, 4.6rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #e0faff;
+  text-shadow: 0 0 28px rgba(0, 240, 255, 0.65);
+}
+
+.temp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.temp-meta strong {
+  color: var(--text-main);
+}
+
+.coords {
+  font-size: 0.75rem;
+  color: var(--violet);
+  letter-spacing: 0.08em;
+}
+
+.clock {
+  color: var(--cyan-soft);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+}
+
+/* Circular Radar Reticle with Live Weather Icon */
+.hero-radar {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.radar-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 240, 255, 0.28);
+}
+
+.ring-outer {
+  inset: 0;
+  border-style: dashed;
+  animation: spin 24s linear infinite;
+}
+
+.ring-inner {
+  inset: 22px;
+  border-color: rgba(168, 85, 247, 0.35);
+}
+
+.radar-sweep {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(0, 240, 255, 0.28) 0deg, transparent 70deg);
+  animation: spin 4.5s linear infinite;
+}
+
+.weather-icon {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.55));
+}
+
+/* ==========================================================
+   2x2 TACTICAL METRIC CARDS WITH HUD CORNERS & SVG GAUGES
+   ========================================================== */
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.metric-card {
+  --card-accent: var(--cyan);
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--glass-card);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.metric-card.accent-violet {
+  --card-accent: var(--violet);
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--card-accent);
+}
+
+.metric-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 12px;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--card-accent) 2px, transparent 2px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(to bottom, var(--card-accent) 2px, transparent 2px) 0 0 / 14px 14px no-repeat,
+    linear-gradient(to left, var(--card-accent) 2px, transparent 2px) 100% 0 / 14px 14px no-repeat,
+    linear-gradient(to bottom, var(--card-accent) 2px, transparent 2px) 100% 0 / 14px 14px no-repeat,
+    linear-gradient(to right, var(--card-accent) 2px, transparent 2px) 0 100% / 14px 14px no-repeat,
+    linear-gradient(to top, var(--card-accent) 2px, transparent 2px) 0 100% / 14px 14px no-repeat,
+    linear-gradient(to left, var(--card-accent) 2px, transparent 2px) 100% 100% / 14px 14px no-repeat,
+    linear-gradient(to top, var(--card-accent) 2px, transparent 2px) 100% 100% / 14px 14px no-repeat;
+}
+
+.metric-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.metric-label strong {
+  color: var(--text-main);
+  font-size: 0.92rem;
+}
+
+.waveform {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 24px;
+}
+
+.waveform span {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--card-accent);
+  opacity: 0.78;
+  animation: wave 1.6s ease-in-out infinite;
+}
+
+.waveform span:nth-child(1) { height: 40%; animation-delay: 0.0s; }
+.waveform span:nth-child(2) { height: 75%; animation-delay: 0.2s; }
+.waveform span:nth-child(3) { height: 55%; animation-delay: 0.4s; }
+.waveform span:nth-child(4) { height: 95%; animation-delay: 0.1s; }
+.waveform span:nth-child(5) { height: 60%; animation-delay: 0.5s; }
+.waveform span:nth-child(6) { height: 85%; animation-delay: 0.3s; }
+.waveform span:nth-child(7) { height: 45%; animation-delay: 0.6s; }
+.waveform span:nth-child(8) { height: 70%; animation-delay: 0.25s; }
+
+.gauge {
+  width: 72px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.gauge-track {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.2);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--card-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 95;
+  stroke-dashoffset: 95;
+  filter: drop-shadow(0 0 6px var(--card-accent));
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================
+   RIGHT PANEL: RECENT SEARCHES SIDEBAR
+   ========================================================== */
+
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.history-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.history-header h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sync-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+}
+
+.sync-badge.is-cloud {
+  background: rgba(0, 240, 255, 0.12);
+  border-color: rgba(0, 240, 255, 0.4);
+  color: var(--cyan);
+}
+
+.history-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.history-chip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(168, 85, 247, 0.34);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.history-chip:hover {
+  transform: translateX(4px);
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.22);
+}
+
+.history-chip .chip-tag {
+  font-size: 0.7rem;
+  color: var(--cyan-soft);
+}
+
+.history-empty {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 28px 0;
+  flex: 1;
+}
+
+.clear-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 77, 77, 0.14);
+  border: 1px solid rgba(255, 77, 77, 0.55);
+  color: #fecaca;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clear-btn span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.clear-btn small {
+  font-size: 0.68rem;
+  color: var(--coral);
+  opacity: 0.9;
+}
+
+.clear-btn:hover {
+  background: rgba(255, 77, 77, 0.24);
+  box-shadow: 0 0 20px rgba(255, 77, 77, 0.3);
+}
+
+/* ==========================================================
+   TOAST NOTIFICATIONS
+   ========================================================== */
+
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 340px;
+}
+
+.toast {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(10, 17, 36, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--cyan);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: slideIn 0.25s ease;
+}
+
+.toast-error {
+  border-color: var(--coral);
+  color: #fecaca;
+}
+
+.toast-success {
+  border-color: var(--emerald);
+  color: #d1fae5;
+}
+
+/* ==========================================================
+   ANIMATIONS & RESPONSIVE BREAKPOINTS
+   ========================================================== */
+
+@keyframes beaconPulse {
+  0% { transform: scale(0.5); opacity: 0.95; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 960px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .main-telemetry {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 18px 14px 32px;
+  }
+
+  .search-form {
+    flex-direction: column;
+  }
+
+  .hud-btn {
+    padding: 14px;
+  }
+
+  .hero-row {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}

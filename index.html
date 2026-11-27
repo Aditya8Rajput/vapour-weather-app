@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAPOUR — Cloud Weather Telemetry</title>
+
+  <!-- Sci-fi HUD Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet Dark World Map CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Fullscreen Interactive Dark World Map -->
+  <div id="world-map" aria-hidden="true"></div>
+  <div class="map-vignette" aria-hidden="true"></div>
+
+  <!-- Toast Notification Container (for errors & status updates) -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- 1. TOP TELEMETRY NAVBAR -->
+    <header class="navbar">
+      <div class="brand">
+        <h1 class="brand-title">VAPOUR</h1>
+        <p class="brand-subtitle">CLOUD WEATHER TELEMETRY</p>
+      </div>
+
+      <div class="status-pills">
+        <div id="db-status-pill" class="pill pill-standby">
+          <span class="status-dot"></span>
+          <span id="db-status-text">AWS DYNAMODB: STANDBY</span>
+        </div>
+        <div class="pill">
+          <span>HOSTING: <strong>AWS S3</strong></span>
+        </div>
+        <div class="pill">
+          <span>REGION: <strong id="region-label">AP-SOUTHEAST-2</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. COMMAND SEARCH BAR -->
+    <section class="search-bar-section" aria-label="City weather search">
+      <form id="search-form" class="search-form" autocomplete="off">
+        <input
+          type="text"
+          id="city-input"
+          class="search-input"
+          placeholder="ENTER CITY (E.G. PATIALA, MUMBAI, TOKYO)..."
+          aria-label="Enter city name"
+          required
+        />
+        <button type="submit" id="search-btn" class="hud-btn">
+          <span>SEARCH</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- 3. MAIN TWO-COLUMN DASHBOARD GRID -->
+    <main class="dashboard-grid">
+      <!-- LEFT PANEL: LIVE WEATHER TELEMETRY -->
+      <section class="panel main-telemetry" aria-label="Current weather">
+        <!-- State A: Initial Empty Prompt -->
+        <div id="state-placeholder" class="panel-state">
+          <div class="radar-mini"></div>
+          <h2>AWAITING TARGET COORDINATES</h2>
+          <p>Enter any city name above to lock onto global coordinates and pull real-time telemetry.</p>
+        </div>
+
+        <!-- State B: Loading Spinner -->
+        <div id="state-loading" class="panel-state hidden">
+          <div class="radar-loader"></div>
+          <h2>ACQUIRING TELEMETRY...</h2>
+          <p>Querying OpenWeatherMap Cloud API</p>
+        </div>
+
+        <!-- State C: Live Weather Data -->
+        <div id="state-weather" class="weather-content hidden">
+          <!-- Hero Row -->
+          <div class="hero-row">
+            <div class="hero-left">
+              <div class="location-line">
+                <h2 id="city-title" class="city-title">PATIALA, IN</h2>
+                <span id="condition-badge" class="condition-badge">CLEAR SKY</span>
+              </div>
+
+              <div class="temp-row">
+                <span id="temp-value" class="temp-value">--°C</span>
+                <div class="temp-meta">
+                  <p>FEELS LIKE <strong id="feels-like">--°C</strong></p>
+                  <p id="coords-label" class="coords">LAT --.-- • LON --.--</p>
+                  <p id="live-clock" class="clock">--:--:-- IST</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Radar Reticle with Live Weather Icon -->
+            <div class="hero-radar">
+              <div class="radar-ring ring-outer"></div>
+              <div class="radar-ring ring-inner"></div>
+              <div class="radar-sweep"></div>
+              <img
+                id="weather-icon"
+                class="weather-icon"
+                src=""
+                alt="Weather condition icon"
+              />
+            </div>
+          </div>
+
+          <!-- 2x2 Tactical Metric Cards -->
+          <div class="metrics-grid">
+            <!-- Humidity -->
+            <article class="metric-card accent-cyan">
+              <div class="metric-info">
+                <span class="metric-label">HUMIDITY | <strong id="humidity-val">--%</strong></span>
+                <div class="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <svg class="gauge" viewBox="0 0 80 50" aria-hidden="true">
+                <path class="gauge-track" d="M 10 42 A 30 30 0 0 1 70 42" />
+                <path id="gauge-humidity" class="gauge-fill" d="M 10 42 A 30 30 0 0 1 70 42" />
+              </svg>
+            </article>
+
+            <!-- Wind Speed -->
+            <article class="metric-card accent-violet">
+              <div class="metric-info">
+                <span class="metric-label">WIND SPEED | <strong id="wind-val">-- m/s</strong></span>
+                <div class="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <svg class="gauge" viewBox="0 0 80 50" aria-hidden="true">
+                <path class="gauge-track" d="M 10 42 A 30 30 0 0 1 70 42" />
+                <path id="gauge-wind" class="gauge-fill" d="M 10 42 A 30 30 0 0 1 70 42" />
+              </svg>
+            </article>
+
+            <!-- Visibility -->
+            <article class="metric-card accent-cyan">
+              <div class="metric-info">
+                <span class="metric-label">VISIBILITY | <strong id="visibility-val">-- km</strong></span>
+                <div class="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <svg class="gauge" viewBox="0 0 80 50" aria-hidden="true">
+                <path class="gauge-track" d="M 10 42 A 30 30 0 0 1 70 42" />
+                <path id="gauge-visibility" class="gauge-fill" d="M 10 42 A 30 30 0 0 1 70 42" />
+              </svg>
+            </article>
+
+            <!-- Atmospheric Pressure -->
+            <article class="metric-card accent-violet">
+              <div class="metric-info">
+                <span class="metric-label">ATM PRESSURE | <strong id="pressure-val">-- hPa</strong></span>
+                <div class="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <svg class="gauge" viewBox="0 0 80 50" aria-hidden="true">
+                <path class="gauge-track" d="M 10 42 A 30 30 0 0 1 70 42" />
+                <path id="gauge-pressure" class="gauge-fill" d="M 10 42 A 30 30 0 0 1 70 42" />
+              </svg>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: CLOUD SEARCH HISTORY -->
+      <aside class="panel history-panel" aria-label="Recent searches">
+        <div class="history-header">
+          <h2>RECENT SEARCHES</h2>
+          <span id="storage-badge" class="sync-badge">LOCAL CACHE</span>
+        </div>
+
+        <ul id="history-list" class="history-list">
+          <!-- Populated dynamically from AWS DynamoDB / localStorage -->
+        </ul>
+        <p id="history-empty" class="history-empty">No cities logged yet.</p>
+
+        <button type="button" id="clear-history-btn" class="clear-btn">
+          <span>CLEAR HISTORY</span>
+          <small>[BATCH_DELETE]</small>
+        </button>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Leaflet JS & App Module -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
