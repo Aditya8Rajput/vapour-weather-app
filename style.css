@@ -1,23 +1,23 @@
 /* ==========================================================
-   VAPOUR — DARK CYBERPUNK HUD + LIVE WORLD MAP STYLESHEET
+   VAPOUR — DARK CYBERPUNK HUD + VIVID LIVE WORLD MAP
    ========================================================== */
 
 :root {
-  --bg-deep: #050811;
-  --bg-navy: #0a1124;
-  --glass-bg: rgba(8, 14, 29, 0.56);
-  --glass-card: rgba(11, 20, 40, 0.66);
-  --glass-border: rgba(34, 211, 238, 0.25);
+  --bg-deep: #050914;
+  --glass-bg: rgba(7, 13, 28, 0.43);
+  --glass-card: rgba(9, 17, 36, 0.54);
+  --glass-border: rgba(34, 211, 238, 0.28);
 
   --cyan: #00f0ff;
   --cyan-soft: #22d3ee;
   --violet: #a855f7;
   --emerald: #10b981;
   --amber: #f59e0b;
+  --orange: #f97316;
   --coral: #ff4d4d;
 
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
+  --text-main: #f8fafc;
+  --text-muted: #a6b6cc;
 
   --font-display: "Orbitron", sans-serif;
   --font-ui: "Space Grotesk", sans-serif;
@@ -42,67 +42,82 @@ body {
 }
 
 /* ==========================================================
-   FULLSCREEN DARK WORLD MAP & VIGNETTE
+   FULLSCREEN VIVID DARK WORLD MAP & LIGHT VIGNETTE
    ========================================================== */
 
 #world-map {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: #050811;
+  background: #060b18;
 }
 
 .leaflet-container {
-  background: #050811 !important;
+  background: #060b18 !important;
   font-family: var(--font-mono) !important;
 }
 
+/* Brighter, crisp neon-tinted dark street/terrain visibility */
 .cyber-map-tiles {
-  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(96%) saturate(135%);
+  filter: invert(100%) hue-rotate(185deg) brightness(106%) contrast(110%) saturate(160%);
 }
 
-/* Subtle cyan-tinted edge vignette so HUD text stays razor-sharp */
+/* Soft outer vignette only — keeps central map geography vivid */
 .map-vignette {
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 45%, rgba(5, 8, 17, 0.12) 0%, rgba(5, 8, 17, 0.72) 100%),
-    radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.08), transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.09), transparent 45%);
+    radial-gradient(circle at 50% 42%, rgba(5, 9, 20, 0.03) 0%, rgba(5, 9, 20, 0.46) 100%),
+    radial-gradient(circle at 12% 18%, rgba(0, 240, 255, 0.07), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(168, 85, 247, 0.08), transparent 42%);
 }
 
-/* Pulsing Cyan Target Beacon on Map */
+/* Map Peek Mode: fade HUD cleanly to admire & pan the live map */
+.hud-fadeable {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+body.map-peek-mode .hud-fadeable {
+  opacity: 0.06;
+  pointer-events: none !important;
+  transform: translateY(10px);
+}
+
+body.map-peek-mode .hud-fadeable * {
+  pointer-events: none !important;
+}
+
+/* Pulsing Cyan Target Beacon */
 .map-beacon {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
 }
 
 .map-beacon-core {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: var(--cyan);
-  box-shadow: 0 0 14px var(--cyan), 0 0 28px var(--cyan);
+  box-shadow: 0 0 16px var(--cyan), 0 0 32px var(--cyan);
   z-index: 2;
 }
 
 .map-beacon-ring {
   position: absolute;
-  inset: -8px;
+  inset: -9px;
   border-radius: 50%;
   border: 2px solid var(--cyan);
   animation: beaconPulse 2s ease-out infinite;
 }
 
-/* Custom Cyberpunk Map Tooltip */
 .hud-map-label {
-  background: rgba(8, 14, 29, 0.88) !important;
-  border: 1px solid rgba(0, 240, 255, 0.55) !important;
+  background: rgba(6, 12, 26, 0.88) !important;
+  border: 1px solid rgba(0, 240, 255, 0.6) !important;
   border-radius: 6px !important;
   color: var(--cyan) !important;
   font-family: var(--font-mono) !important;
@@ -110,11 +125,11 @@ body {
   font-weight: 600 !important;
   letter-spacing: 0.1em !important;
   padding: 4px 10px !important;
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.3) !important;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.32) !important;
 }
 
 .hud-map-label::before {
-  border-top-color: rgba(0, 240, 255, 0.55) !important;
+  border-top-color: rgba(0, 240, 255, 0.6) !important;
 }
 
 .hidden {
@@ -122,18 +137,18 @@ body {
 }
 
 /* ==========================================================
-   LAYOUT SHELL (LETS OPEN AREAS PASS DRAG/ZOOM TO MAP)
+   LAYOUT SHELL
    ========================================================== */
 
 .app-shell {
   position: relative;
   z-index: 2;
-  max-width: 1200px;
+  max-width: 1220px;
   margin: 0 auto;
-  padding: 24px 20px 40px;
+  padding: 20px 20px 38px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   pointer-events: none;
 }
 
@@ -152,50 +167,51 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 14px 20px;
+  gap: 14px;
+  padding: 13px 20px;
   border-radius: 16px;
-  background: rgba(8, 14, 29, 0.55);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(34, 211, 238, 0.2);
+  background: rgba(7, 13, 28, 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(34, 211, 238, 0.24);
 }
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: 1.85rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   color: var(--cyan);
-  text-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.6);
   line-height: 1.1;
 }
 
 .brand-subtitle {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   letter-spacing: 0.24em;
   color: var(--text-muted);
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .status-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 9px;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(11, 19, 38, 0.75);
-  backdrop-filter: blur(12px);
+  background: rgba(8, 16, 34, 0.7);
+  backdrop-filter: blur(8px);
   border: 1px solid rgba(34, 211, 238, 0.28);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
@@ -203,6 +219,20 @@ body {
 .pill strong {
   color: var(--cyan-soft);
   font-weight: 600;
+}
+
+.pill-btn {
+  cursor: pointer;
+  color: var(--cyan);
+  border-color: rgba(0, 240, 255, 0.45);
+  background: rgba(0, 240, 255, 0.12);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pill-btn:hover,
+body.map-peek-mode .pill-btn {
+  background: rgba(0, 240, 255, 0.26);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
 }
 
 .status-dot {
@@ -215,7 +245,7 @@ body {
 }
 
 .pill-online {
-  border-color: rgba(16, 185, 129, 0.45);
+  border-color: rgba(16, 185, 129, 0.5);
   color: #d1fae5;
 }
 
@@ -242,12 +272,12 @@ body {
 
 .search-input {
   flex: 1;
-  padding: 14px 18px;
+  padding: 13px 18px;
   border-radius: 10px;
-  background: rgba(8, 14, 29, 0.74);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(34, 211, 238, 0.38);
+  background: rgba(7, 13, 28, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(34, 211, 238, 0.42);
   color: var(--text-main);
   font-family: var(--font-mono);
   font-size: 0.9rem;
@@ -257,21 +287,20 @@ body {
 }
 
 .search-input::placeholder {
-  color: rgba(148, 163, 184, 0.7);
+  color: rgba(186, 204, 226, 0.72);
 }
 
 .search-input:focus {
   border-color: var(--cyan);
-  box-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.3);
 }
 
 .hud-btn {
-  position: relative;
   padding: 0 28px;
-  border: 1px solid rgba(0, 240, 255, 0.48);
+  border: 1px solid rgba(0, 240, 255, 0.55);
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(168, 85, 247, 0.2));
-  backdrop-filter: blur(14px);
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(168, 85, 247, 0.24));
+  backdrop-filter: blur(10px);
   color: var(--cyan);
   font-family: var(--font-display);
   font-size: 0.85rem;
@@ -282,49 +311,45 @@ body {
 }
 
 .hud-btn:hover {
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.32), rgba(168, 85, 247, 0.28));
-  box-shadow: 0 0 22px rgba(0, 240, 255, 0.35);
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.34), rgba(168, 85, 247, 0.32));
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.38);
   transform: translateY(-1px);
 }
 
-.hud-btn:active {
-  transform: translateY(0);
-}
-
 /* ==========================================================
-   3. TWO-COLUMN DASHBOARD GRID & GLASS PANELS
+   3. TWO-COLUMN DASHBOARD GRID & TRANSLUCENT GLASS PANELS
    ========================================================== */
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(270px, 1fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 2.25fr) minmax(270px, 1fr);
+  gap: 20px;
   align-items: stretch;
 }
 
 .panel {
   position: relative;
   background: var(--glass-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
   border-radius: 18px;
-  border: 1px solid rgba(34, 211, 238, 0.24);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52),
-              inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  padding: 28px;
+  border: 1px solid rgba(34, 211, 238, 0.26);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45),
+              inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 24px;
 }
 
 .main-telemetry {
-  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.2),
-              0 20px 50px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.22),
+              0 18px 46px rgba(0, 0, 0, 0.48);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 430px;
+  min-height: 440px;
 }
 
 /* ==========================================================
-   PANEL STATES (PLACEHOLDER & LOADING)
+   PANEL STATES & HERO TELEMETRY
    ========================================================== */
 
 .panel-state {
@@ -345,9 +370,9 @@ body {
 
 .panel-state p {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
-  max-width: 400px;
+  max-width: 420px;
 }
 
 .radar-mini,
@@ -355,7 +380,7 @@ body {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  border: 2px solid rgba(0, 240, 255, 0.25);
+  border: 2px solid rgba(0, 240, 255, 0.28);
   position: relative;
 }
 
@@ -364,7 +389,7 @@ body {
   position: absolute;
   inset: 14px;
   border-radius: 50%;
-  border: 1px dashed rgba(0, 240, 255, 0.55);
+  border: 1px dashed rgba(0, 240, 255, 0.6);
   animation: spin 10s linear infinite;
 }
 
@@ -375,14 +400,10 @@ body {
   animation: spin 0.9s linear infinite;
 }
 
-/* ==========================================================
-   MAIN WEATHER HERO SECTION
-   ========================================================== */
-
 .weather-content {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   animation: fadeIn 0.35s ease;
 }
 
@@ -390,7 +411,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
 }
 
 .location-line {
@@ -398,7 +419,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .city-title {
@@ -406,13 +427,14 @@ body {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
 .condition-badge {
   padding: 4px 10px;
   border-radius: 6px;
-  background: rgba(0, 240, 255, 0.14);
-  border: 1px solid rgba(0, 240, 255, 0.38);
+  background: rgba(0, 240, 255, 0.16);
+  border: 1px solid rgba(0, 240, 255, 0.42);
   color: var(--cyan);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -424,25 +446,26 @@ body {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: 22px;
 }
 
 .temp-value {
   font-family: var(--font-display);
-  font-size: clamp(3.2rem, 6vw, 4.6rem);
+  font-size: clamp(3rem, 5.5vw, 4.3rem);
   font-weight: 800;
   line-height: 1;
-  color: #e0faff;
-  text-shadow: 0 0 28px rgba(0, 240, 255, 0.65);
+  color: #ecfeff;
+  text-shadow: 0 0 28px rgba(0, 240, 255, 0.7);
 }
 
 .temp-meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
 }
 
 .temp-meta strong {
@@ -451,21 +474,20 @@ body {
 
 .coords {
   font-size: 0.75rem;
-  color: var(--violet);
+  color: #c084fc;
   letter-spacing: 0.08em;
 }
 
 .clock {
   color: var(--cyan-soft);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   letter-spacing: 0.08em;
 }
 
-/* Circular Radar Reticle with Live Weather Icon */
 .hero-radar {
   position: relative;
-  width: 148px;
-  height: 148px;
+  width: 132px;
+  height: 132px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -474,7 +496,7 @@ body {
 .radar-ring {
   position: absolute;
   border-radius: 50%;
-  border: 1px solid rgba(0, 240, 255, 0.28);
+  border: 1px solid rgba(0, 240, 255, 0.3);
 }
 
 .ring-outer {
@@ -484,8 +506,8 @@ body {
 }
 
 .ring-inner {
-  inset: 22px;
-  border-color: rgba(168, 85, 247, 0.35);
+  inset: 20px;
+  border-color: rgba(168, 85, 247, 0.38);
 }
 
 .radar-sweep {
@@ -499,33 +521,33 @@ body {
 .weather-icon {
   position: relative;
   z-index: 2;
-  width: 96px;
-  height: 96px;
+  width: 86px;
+  height: 86px;
   object-fit: contain;
   filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.55));
 }
 
 /* ==========================================================
-   2x2 TACTICAL METRIC CARDS WITH HUD CORNERS & SVG GAUGES
+   2x2 TACTICAL METRIC CARDS
    ========================================================== */
 
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .metric-card {
   --card-accent: var(--cyan);
   position: relative;
-  padding: 16px 18px;
+  padding: 14px 16px;
   border-radius: 12px;
   background: var(--glass-card);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.18);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
@@ -545,26 +567,26 @@ body {
   border-radius: 12px;
   pointer-events: none;
   background:
-    linear-gradient(to right, var(--card-accent) 2px, transparent 2px) 0 0 / 14px 14px no-repeat,
-    linear-gradient(to bottom, var(--card-accent) 2px, transparent 2px) 0 0 / 14px 14px no-repeat,
-    linear-gradient(to left, var(--card-accent) 2px, transparent 2px) 100% 0 / 14px 14px no-repeat,
-    linear-gradient(to bottom, var(--card-accent) 2px, transparent 2px) 100% 0 / 14px 14px no-repeat,
-    linear-gradient(to right, var(--card-accent) 2px, transparent 2px) 0 100% / 14px 14px no-repeat,
-    linear-gradient(to top, var(--card-accent) 2px, transparent 2px) 0 100% / 14px 14px no-repeat,
-    linear-gradient(to left, var(--card-accent) 2px, transparent 2px) 100% 100% / 14px 14px no-repeat,
-    linear-gradient(to top, var(--card-accent) 2px, transparent 2px) 100% 100% / 14px 14px no-repeat;
+    linear-gradient(to right, var(--card-accent) 2px, transparent 2px) 0 0 / 13px 13px no-repeat,
+    linear-gradient(to bottom, var(--card-accent) 2px, transparent 2px) 0 0 / 13px 13px no-repeat,
+    linear-gradient(to left, var(--card-accent) 2px, transparent 2px) 100% 0 / 13px 13px no-repeat,
+    linear-gradient(to bottom, var(--card-accent) 2px, transparent 2px) 100% 0 / 13px 13px no-repeat,
+    linear-gradient(to right, var(--card-accent) 2px, transparent 2px) 0 100% / 13px 13px no-repeat,
+    linear-gradient(to top, var(--card-accent) 2px, transparent 2px) 0 100% / 13px 13px no-repeat,
+    linear-gradient(to left, var(--card-accent) 2px, transparent 2px) 100% 100% / 13px 13px no-repeat,
+    linear-gradient(to top, var(--card-accent) 2px, transparent 2px) 100% 100% / 13px 13px no-repeat;
 }
 
 .metric-info {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .metric-label {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   letter-spacing: 0.06em;
   color: var(--text-muted);
   white-space: nowrap;
@@ -572,21 +594,21 @@ body {
 
 .metric-label strong {
   color: var(--text-main);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .waveform {
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  height: 24px;
+  height: 20px;
 }
 
 .waveform span {
   width: 4px;
   border-radius: 2px;
   background: var(--card-accent);
-  opacity: 0.78;
+  opacity: 0.8;
   animation: wave 1.6s ease-in-out infinite;
 }
 
@@ -600,14 +622,14 @@ body {
 .waveform span:nth-child(8) { height: 70%; animation-delay: 0.25s; }
 
 .gauge {
-  width: 72px;
-  height: 46px;
+  width: 68px;
+  height: 42px;
   flex-shrink: 0;
 }
 
 .gauge-track {
   fill: none;
-  stroke: rgba(148, 163, 184, 0.2);
+  stroke: rgba(148, 163, 184, 0.22);
   stroke-width: 6;
   stroke-linecap: round;
 }
@@ -624,13 +646,143 @@ body {
 }
 
 /* ==========================================================
-   RIGHT PANEL: RECENT SEARCHES SIDEBAR
+   AIR QUALITY INDEX (AQI) TELEMETRY CARD
+   ========================================================== */
+
+.aqi-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--glass-card);
+  border: 1px solid rgba(34, 211, 238, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aqi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.aqi-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.aqi-score-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aqi-value {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.aqi-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.aqi-good { color: #34d399; }
+.aqi-moderate { color: #facc15; }
+.aqi-sensitive { color: #fb923c; }
+.aqi-unhealthy { color: #f87171; }
+.aqi-very-unhealthy { color: #c084fc; }
+.aqi-hazardous { color: #fb7185; }
+
+.aqi-pollutants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pollutant-chip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(5, 10, 22, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 66px;
+}
+
+.pollutant-chip span {
+  color: var(--text-muted);
+  font-size: 0.64rem;
+}
+
+.pollutant-chip strong {
+  color: var(--text-main);
+  font-size: 0.78rem;
+}
+
+.aqi-scale-bar {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #10b981 0%,
+    #facc15 24%,
+    #f97316 42%,
+    #ef4444 60%,
+    #a855f7 80%,
+    #9f1239 100%
+  );
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
+}
+
+.aqi-marker {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #050914;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
+  transform: translate(-50%, -50%);
+  transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aqi-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================
+   RIGHT PANEL: PRIVATE RECENT SEARCHES SIDEBAR
    ========================================================== */
 
 .history-panel {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .history-header {
@@ -640,26 +792,44 @@ body {
   gap: 8px;
 }
 
+.history-title-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .history-header h2 {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
 
+.session-tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #c084fc;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.15);
+  border: 1px solid rgba(168, 85, 247, 0.35);
+}
+
 .sync-badge {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   letter-spacing: 0.1em;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.42);
   color: #fde68a;
 }
 
 .sync-badge.is-cloud {
-  background: rgba(0, 240, 255, 0.12);
-  border-color: rgba(0, 240, 255, 0.4);
+  background: rgba(0, 240, 255, 0.14);
+  border-color: rgba(0, 240, 255, 0.45);
   color: var(--cyan);
 }
 
@@ -678,8 +848,8 @@ body {
   justify-content: space-between;
   padding: 11px 16px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(168, 85, 247, 0.34);
+  background: rgba(10, 18, 36, 0.68);
+  border: 1px solid rgba(168, 85, 247, 0.36);
   color: var(--text-main);
   font-family: var(--font-mono);
   font-size: 0.82rem;
@@ -692,7 +862,7 @@ body {
 .history-chip:hover {
   transform: translateX(4px);
   border-color: var(--cyan);
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.22);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
 }
 
 .history-chip .chip-tag {
@@ -714,7 +884,7 @@ body {
   width: 100%;
   padding: 12px 14px;
   border-radius: 10px;
-  background: rgba(255, 77, 77, 0.14);
+  background: rgba(255, 77, 77, 0.16);
   border: 1px solid rgba(255, 77, 77, 0.55);
   color: #fecaca;
   font-family: var(--font-mono);
@@ -727,24 +897,158 @@ body {
 }
 
 .clear-btn span {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
 
 .clear-btn small {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: var(--coral);
-  opacity: 0.9;
 }
 
 .clear-btn:hover {
-  background: rgba(255, 77, 77, 0.24);
-  box-shadow: 0 0 20px rgba(255, 77, 77, 0.3);
+  background: rgba(255, 77, 77, 0.28);
+  box-shadow: 0 0 20px rgba(255, 77, 77, 0.32);
 }
 
 /* ==========================================================
-   TOAST NOTIFICATIONS
+   4. FULL 24-HOUR HOURLY FORECAST PANEL
+   ========================================================== */
+
+.hourly-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+.hourly-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hourly-header h2 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  color: var(--cyan-soft);
+}
+
+.hourly-subtitle {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.hourly-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.16);
+  border: 1px solid rgba(168, 85, 247, 0.42);
+  color: #e9d5ff;
+}
+
+.sparkline-wrap {
+  width: 100%;
+  height: 68px;
+  border-radius: 10px;
+  background: rgba(5, 10, 24, 0.42);
+  border: 1px solid rgba(34, 211, 238, 0.16);
+  overflow: hidden;
+  padding: 6px 8px 0;
+}
+
+.hourly-sparkline {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hourly-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 240, 255, 0.45) rgba(8, 15, 32, 0.4);
+}
+
+.hourly-strip::-webkit-scrollbar {
+  height: 6px;
+}
+
+.hourly-strip::-webkit-scrollbar-track {
+  background: rgba(8, 15, 32, 0.45);
+  border-radius: 999px;
+}
+
+.hourly-strip::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.45);
+  border-radius: 999px;
+}
+
+.hour-card {
+  flex: 0 0 84px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: rgba(8, 16, 34, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  transition: transform 0.18s ease, border-color 0.2s ease;
+}
+
+.hour-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+}
+
+.hour-card.is-now {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.2), rgba(10, 19, 40, 0.72));
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.22);
+}
+
+.hour-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.hour-card.is-now .hour-time {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.hour-glyph {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.hour-temp {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.hour-rain {
+  font-size: 0.65rem;
+  color: var(--cyan-soft);
+}
+
+/* ==========================================================
+   TOAST NOTIFICATIONS & ANIMATIONS
    ========================================================== */
 
 .toast-container {
@@ -771,78 +1075,41 @@ body {
   animation: slideIn 0.25s ease;
 }
 
-.toast-error {
-  border-color: var(--coral);
-  color: #fecaca;
-}
-
-.toast-success {
-  border-color: var(--emerald);
-  color: #d1fae5;
-}
-
-/* ==========================================================
-   ANIMATIONS & RESPONSIVE BREAKPOINTS
-   ========================================================== */
+.toast-error { border-color: var(--coral); color: #fecaca; }
+.toast-success { border-color: var(--emerald); color: #d1fae5; }
 
 @keyframes beaconPulse {
   0% { transform: scale(0.5); opacity: 0.95; }
   100% { transform: scale(2.4); opacity: 0; }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.5; transform: scale(0.85); }
 }
-
 @keyframes wave {
   0%, 100% { transform: scaleY(0.45); }
   50% { transform: scaleY(1); }
 }
-
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes slideIn {
   from { opacity: 0; transform: translateX(20px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
 @media (max-width: 960px) {
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .main-telemetry {
-    min-height: auto;
-  }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .main-telemetry { min-height: auto; }
 }
 
 @media (max-width: 640px) {
-  .app-shell {
-    padding: 18px 14px 32px;
-  }
-
-  .search-form {
-    flex-direction: column;
-  }
-
-  .hud-btn {
-    padding: 14px;
-  }
-
-  .hero-row {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-  }
-
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
+  .app-shell { padding: 14px 12px 28px; }
+  .search-form { flex-direction: column; }
+  .hud-btn { padding: 14px; }
+  .hero-row { flex-direction: column-reverse; align-items: flex-start; }
+  .metrics-grid { grid-template-columns: 1fr; }
 }

@@ -1,36 +1,70 @@
 import { CONFIG } from "./config.js";
 
-let docClient = null;
-let sdkCommands = null;
-let activeMode = "local"; // "aws" or "local"
+const PRIVATE_UID_KEY = "vapour_private_uid";
 
-/**
- * Checks whether a real Cognito Identity Pool ID has been pasted into config.js
- */
-function isAwsConfigured() {
-  const id = CONFIG.AWS_COGNITO_IDENTITY_POOL_ID;
-  return Boolean(id && !id.includes("YOUR_COGNITO") && id.includes(":"));
+let storageMode = "local";
+let docClient = null;
+let ddbCommands = null;
+
+function generatePrivateId() {
+  if (window.crypto?.randomUUID) {
+    return window.crypto.randomUUID();
+  }
+  return `uid-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/**
- * Initializes AWS DynamoDB (via Cognito Guest Access) if configured,
- * otherwise stays in localStorage fallback mode.
- */
+export function getPrivateUserId() {
+  let uid = localStorage.getItem(PRIVATE_UID_KEY);
+  if (!uid) {
+    uid = generatePrivateId();
+    localStorage.setItem(PRIVATE_UID_KEY, uid);
+  }
+  return uid;
+}
+
+export function getPrivateSessionTag() {
+  return getPrivateUserId().slice(0, 6).toUpperCase();
+}
+
+export function getStorageMode() {
+  return storageMode;
+}
+
+function getLocalKey() {
+  return `${CONFIG.LOCAL_STORAGE_KEY}_${getPrivateUserId()}`;
+}
+
+function readLocalHistory() {
+  try {
+    const raw = localStorage.getItem(getLocalKey());
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalHistory(items) {
+  localStorage.setItem(getLocalKey(), JSON.stringify(items));
+}
+
 export async function initStorage() {
-  if (!isAwsConfigured()) {
-    activeMode = "local";
-    return { mode: activeMode };
+  getPrivateUserId();
+
+  if (!CONFIG.AWS_COGNITO_IDENTITY_POOL_ID || !CONFIG.AWS_REGION) {
+    storageMode = "local";
+    return { mode: storageMode };
   }
 
   try {
     const [
       { DynamoDBClient },
-      { DynamoDBDocumentClient, PutCommand, ScanCommand, BatchWriteCommand },
+      { DynamoDBDocumentClient, ScanCommand, PutCommand, BatchWriteCommand },
       { fromCognitoIdentityPool },
     ] = await Promise.all([
-      import("https://esm.sh/@aws-sdk/client-dynamodb"),
-      import("https://esm.sh/@aws-sdk/lib-dynamodb"),
-      import("https://esm.sh/@aws-sdk/credential-providers"),
+      import("https://esm.sh/@aws-sdk/client-dynamodb@3.658.1"),
+      import("https://esm.sh/@aws-sdk/lib-dynamodb@3.658.1"),
+      import("https://esm.sh/@aws-sdk/credential-providers@3.658.1"),
     ]);
 
     const client = new DynamoDBClient({
@@ -42,111 +76,116 @@ export async function initStorage() {
     });
 
     docClient = DynamoDBDocumentClient.from(client);
-    sdkCommands = { PutCommand, ScanCommand, BatchWriteCommand };
-    activeMode = "aws";
+    ddbCommands = { ScanCommand, PutCommand, BatchWriteCommand };
+
+    // Probe connection using only this user's private filter
+    await docClient.send(
+      new ScanCommand({
+        TableName: CONFIG.DYNAMODB_TABLE_NAME,
+        FilterExpression: "userId = :uid",
+        ExpressionAttributeValues: { ":uid": getPrivateUserId() },
+        Limit: 1,
+      })
+    );
+
+    storageMode = "aws";
   } catch (err) {
-    console.warn("AWS SDK init failed, falling back to localStorage:", err);
-    activeMode = "local";
+    console.warn("DynamoDB unavailable, falling back to private local cache:", err);
+    storageMode = "local";
+    docClient = null;
   }
 
-  return { mode: activeMode };
+  return { mode: storageMode };
 }
 
-export function getStorageMode() {
-  return activeMode;
-}
-
-/* ---------------- LOCAL STORAGE HELPERS ---------------- */
-
-function readLocalHistory() {
-  try {
-    const raw = localStorage.getItem(CONFIG.LOCAL_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalHistory(items) {
-  localStorage.setItem(CONFIG.LOCAL_STORAGE_KEY, JSON.stringify(items));
-}
-
-/* ---------------- PUBLIC STORAGE API ---------------- */
-
-/**
- * Fetches saved cities sorted by most recent search.
- */
 export async function getSearchHistory() {
-  if (activeMode === "aws" && docClient) {
-    try {
-      const response = await docClient.send(
-        new sdkCommands.ScanCommand({
-          TableName: CONFIG.DYNAMODB_TABLE_NAME,
-        })
-      );
+  const uid = getPrivateUserId();
 
-      const items = response.Items || [];
-      return items
-        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-        .slice(0, CONFIG.MAX_HISTORY_ITEMS);
-    } catch (err) {
-      console.error("DynamoDB Scan failed:", err);
-      throw err;
-    }
+  if (storageMode === "aws" && docClient && ddbCommands) {
+    const { ScanCommand } = ddbCommands;
+    const response = await docClient.send(
+      new ScanCommand({
+        TableName: CONFIG.DYNAMODB_TABLE_NAME,
+        FilterExpression: "userId = :uid",
+        ExpressionAttributeValues: { ":uid": uid },
+      })
+    );
+
+    const items = (response.Items || [])
+      .map((item) => ({
+        city: item.displayCity || item.city,
+        country: item.country || "",
+        searchedAt: item.searchedAt || "",
+      }))
+      .sort((a, b) => b.searchedAt.localeCompare(a.searchedAt))
+      .slice(0, CONFIG.MAX_HISTORY_ITEMS);
+
+    return items;
   }
 
   return readLocalHistory()
-    .sort((a, b) => b.timestamp - a.timestamp)
+    .sort((a, b) => (b.searchedAt || "").localeCompare(a.searchedAt || ""))
     .slice(0, CONFIG.MAX_HISTORY_ITEMS);
 }
 
-/**
- * Saves or updates a searched city (deduplicated by city name).
- */
 export async function saveCityToHistory(city, country = "") {
   const cleanCity = city.trim();
-  const item = {
-    city: cleanCity,
-    country: country.toUpperCase(),
-    timestamp: Date.now(),
-  };
+  const uid = getPrivateUserId();
+  const searchedAt = new Date().toISOString();
 
-  if (activeMode === "aws" && docClient) {
+  if (storageMode === "aws" && docClient && ddbCommands) {
+    const { PutCommand } = ddbCommands;
+    const scopedKey = `${uid}#${cleanCity.toLowerCase()}`;
+
     await docClient.send(
-      new sdkCommands.PutCommand({
+      new PutCommand({
         TableName: CONFIG.DYNAMODB_TABLE_NAME,
-        Item: item,
+        Item: {
+          city: scopedKey,
+          displayCity: cleanCity,
+          country,
+          userId: uid,
+          searchedAt,
+        },
       })
     );
-    return item;
+    return;
   }
 
-  // Local fallback: deduplicate case-insensitively and keep newest on top
-  const existing = readLocalHistory().filter(
+  const filtered = readLocalHistory().filter(
     (entry) => entry.city.toLowerCase() !== cleanCity.toLowerCase()
   );
-  existing.unshift(item);
-  writeLocalHistory(existing.slice(0, CONFIG.MAX_HISTORY_ITEMS));
-  return item;
+  filtered.unshift({ city: cleanCity, country, searchedAt });
+  writeLocalHistory(filtered.slice(0, CONFIG.MAX_HISTORY_ITEMS));
 }
 
-/**
- * Deletes all logged cities (uses DynamoDB BatchWriteCommand in AWS mode).
- */
 export async function clearSearchHistory() {
-  if (activeMode === "aws" && docClient) {
-    const items = await getSearchHistory();
-    if (items.length === 0) return;
+  const uid = getPrivateUserId();
 
-    // DynamoDB BatchWrite supports up to 25 delete requests per call
-    for (let i = 0; i < items.length; i += 25) {
-      const chunk = items.slice(i, i + 25);
+  if (storageMode === "aws" && docClient && ddbCommands) {
+    const { ScanCommand, BatchWriteCommand } = ddbCommands;
+    const scanRes = await docClient.send(
+      new ScanCommand({
+        TableName: CONFIG.DYNAMODB_TABLE_NAME,
+        FilterExpression: "userId = :uid",
+        ExpressionAttributeValues: { ":uid": uid },
+        ProjectionExpression: "city",
+      })
+    );
+
+    const keys = (scanRes.Items || []).map((item) => item.city);
+    if (!keys.length) return;
+
+    // Delete strictly this user's records in DynamoDB-compliant chunks of 25
+    for (let i = 0; i < keys.length; i += 25) {
+      const chunk = keys.slice(i, i + 25).map((pk) => ({
+        DeleteRequest: { Key: { city: pk } },
+      }));
+
       await docClient.send(
-        new sdkCommands.BatchWriteCommand({
+        new BatchWriteCommand({
           RequestItems: {
-            [CONFIG.DYNAMODB_TABLE_NAME]: chunk.map((item) => ({
-              DeleteRequest: { Key: { city: item.city } },
-            })),
+            [CONFIG.DYNAMODB_TABLE_NAME]: chunk,
           },
         })
       );
@@ -154,5 +193,5 @@ export async function clearSearchHistory() {
     return;
   }
 
-  localStorage.removeItem(CONFIG.LOCAL_STORAGE_KEY);
+  localStorage.removeItem(getLocalKey());
 }

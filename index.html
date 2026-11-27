@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VAPOUR — Cloud Weather Telemetry</title>
 
-  <!-- Sci-fi HUD Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -13,7 +12,6 @@
     rel="stylesheet"
   />
 
-  <!-- Leaflet Dark World Map CSS -->
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -27,7 +25,7 @@
   <div id="world-map" aria-hidden="true"></div>
   <div class="map-vignette" aria-hidden="true"></div>
 
-  <!-- Toast Notification Container (for errors & status updates) -->
+  <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <div class="app-shell">
@@ -49,11 +47,14 @@
         <div class="pill">
           <span>REGION: <strong id="region-label">AP-SOUTHEAST-2</strong></span>
         </div>
+        <button type="button" id="map-peek-btn" class="pill pill-btn" title="Fade HUD to inspect map">
+          <span>MAP VIEW</span>
+        </button>
       </div>
     </header>
 
     <!-- 2. COMMAND SEARCH BAR -->
-    <section class="search-bar-section" aria-label="City weather search">
+    <section class="search-bar-section hud-fadeable" aria-label="City weather search">
       <form id="search-form" class="search-form" autocomplete="off">
         <input
           type="text"
@@ -70,21 +71,21 @@
     </section>
 
     <!-- 3. MAIN TWO-COLUMN DASHBOARD GRID -->
-    <main class="dashboard-grid">
-      <!-- LEFT PANEL: LIVE WEATHER TELEMETRY -->
+    <main class="dashboard-grid hud-fadeable">
+      <!-- LEFT PANEL: LIVE WEATHER TELEMETRY + AQI -->
       <section class="panel main-telemetry" aria-label="Current weather">
         <!-- State A: Initial Empty Prompt -->
         <div id="state-placeholder" class="panel-state">
           <div class="radar-mini"></div>
           <h2>AWAITING TARGET COORDINATES</h2>
-          <p>Enter any city name above to lock onto global coordinates and pull real-time telemetry.</p>
+          <p>Enter any city name above to lock onto global coordinates, AQI, and 24-hour hourly telemetry.</p>
         </div>
 
         <!-- State B: Loading Spinner -->
         <div id="state-loading" class="panel-state hidden">
           <div class="radar-loader"></div>
           <h2>ACQUIRING TELEMETRY...</h2>
-          <p>Querying OpenWeatherMap Cloud API</p>
+          <p>Syncing OpenWeatherMap &amp; Atmospheric Layers</p>
         </div>
 
         <!-- State C: Live Weather Data -->
@@ -123,7 +124,6 @@
 
           <!-- 2x2 Tactical Metric Cards -->
           <div class="metrics-grid">
-            <!-- Humidity -->
             <article class="metric-card accent-cyan">
               <div class="metric-info">
                 <span class="metric-label">HUMIDITY | <strong id="humidity-val">--%</strong></span>
@@ -138,7 +138,6 @@
               </svg>
             </article>
 
-            <!-- Wind Speed -->
             <article class="metric-card accent-violet">
               <div class="metric-info">
                 <span class="metric-label">WIND SPEED | <strong id="wind-val">-- m/s</strong></span>
@@ -153,7 +152,6 @@
               </svg>
             </article>
 
-            <!-- Visibility -->
             <article class="metric-card accent-cyan">
               <div class="metric-info">
                 <span class="metric-label">VISIBILITY | <strong id="visibility-val">-- km</strong></span>
@@ -168,7 +166,6 @@
               </svg>
             </article>
 
-            <!-- Atmospheric Pressure -->
             <article class="metric-card accent-violet">
               <div class="metric-info">
                 <span class="metric-label">ATM PRESSURE | <strong id="pressure-val">-- hPa</strong></span>
@@ -183,30 +180,92 @@
               </svg>
             </article>
           </div>
+
+          <!-- AIR QUALITY INDEX (AQI) TELEMETRY CARD -->
+          <article class="aqi-card" aria-label="Air Quality Index">
+            <div class="aqi-top">
+              <div class="aqi-title-group">
+                <span class="aqi-eyebrow">AIR QUALITY INDEX (US AQI)</span>
+                <div class="aqi-score-row">
+                  <span id="aqi-value" class="aqi-value">--</span>
+                  <span id="aqi-badge" class="aqi-badge">MEASURING</span>
+                </div>
+              </div>
+
+              <div class="aqi-pollutants">
+                <div class="pollutant-chip">
+                  <span>PM2.5</span>
+                  <strong id="aqi-pm25">--</strong>
+                </div>
+                <div class="pollutant-chip">
+                  <span>PM10</span>
+                  <strong id="aqi-pm10">--</strong>
+                </div>
+                <div class="pollutant-chip">
+                  <span>NO₂</span>
+                  <strong id="aqi-no2">--</strong>
+                </div>
+                <div class="pollutant-chip">
+                  <span>O₃</span>
+                  <strong id="aqi-o3">--</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="aqi-scale-bar" aria-hidden="true">
+              <div id="aqi-marker" class="aqi-marker" style="left: 0%;"></div>
+            </div>
+            <div class="aqi-scale-labels">
+              <span>0 GOOD</span>
+              <span>100 MOD</span>
+              <span>150 SENSITIVE</span>
+              <span>200 UNHEALTHY</span>
+              <span>300+ HAZ</span>
+            </div>
+          </article>
         </div>
       </section>
 
-      <!-- RIGHT PANEL: CLOUD SEARCH HISTORY -->
-      <aside class="panel history-panel" aria-label="Recent searches">
+      <!-- RIGHT PANEL: PRIVATE CLOUD SEARCH HISTORY -->
+      <aside class="panel history-panel" aria-label="Private recent searches">
         <div class="history-header">
-          <h2>RECENT SEARCHES</h2>
-          <span id="storage-badge" class="sync-badge">LOCAL CACHE</span>
+          <div class="history-title-row">
+            <h2>PRIVATE HISTORY</h2>
+            <span id="session-id-label" class="session-tag">ID: ------</span>
+          </div>
+          <span id="storage-badge" class="sync-badge">PRIVATE LOCAL CACHE</span>
         </div>
 
-        <ul id="history-list" class="history-list">
-          <!-- Populated dynamically from AWS DynamoDB / localStorage -->
-        </ul>
-        <p id="history-empty" class="history-empty">No cities logged yet.</p>
+        <ul id="history-list" class="history-list"></ul>
+        <p id="history-empty" class="history-empty">Your private search history is empty.</p>
 
         <button type="button" id="clear-history-btn" class="clear-btn">
-          <span>CLEAR HISTORY</span>
-          <small>[BATCH_DELETE]</small>
+          <span>CLEAR MY HISTORY</span>
+          <small>[PRIVATE_BATCH_DELETE]</small>
         </button>
       </aside>
     </main>
+
+    <!-- 4. FULL 24-HOUR HOURLY TEMPERATURE TIMELINE -->
+    <section id="hourly-section" class="panel hourly-panel hud-fadeable hidden" aria-label="24-hour hourly forecast">
+      <div class="hourly-header">
+        <div>
+          <h2>24-HOUR TEMPERATURE TIMELINE</h2>
+          <p id="hourly-range-label" class="hourly-subtitle">LOCAL HOURLY PROJECTION • NEXT 24 HRS</p>
+        </div>
+        <span class="hourly-badge">HOUR-BY-HOUR LIVE</span>
+      </div>
+
+      <!-- Glowing SVG Temperature Trend Curve -->
+      <div class="sparkline-wrap" aria-hidden="true">
+        <svg id="hourly-sparkline" class="hourly-sparkline" viewBox="0 0 960 68" preserveAspectRatio="none"></svg>
+      </div>
+
+      <!-- 24 Scrollable Hourly Telemetry Cards -->
+      <div id="hourly-strip" class="hourly-strip"></div>
+    </section>
   </div>
 
-  <!-- Leaflet JS & App Module -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module" src="app.js"></script>
 </body>
