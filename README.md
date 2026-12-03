@@ -2,7 +2,7 @@
 
 Serverless real-time weather dashboard built with Vanilla HTML5, CSS3, ES6 Modules, Leaflet.js, and AWS Free Tier services.
 
-**Live Demo:** https://vapour-weather-aditya-2026.s3.ap-southeast-2.amazonaws.com/index.html
+
 
 ## Architecture & Stack
 - **Frontend:** Vanilla HTML5, CSS3 (Dark Glassmorphism HUD & SVG gauges), JavaScript (ES6 modules)
